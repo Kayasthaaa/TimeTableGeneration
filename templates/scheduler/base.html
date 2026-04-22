@@ -1,0 +1,544 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Rule-Based Timetable System{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root{
+            --bg:#f4f7fb;
+            --panel:#ffffff;
+            --text:#0f172a;
+            --muted:#64748b;
+            --line:#e2e8f0;
+            --primary:#2563eb;
+            --primary-dark:#1d4ed8;
+            --shadow:0 10px 30px rgba(15, 23, 42, 0.08);
+            --radius:18px;
+        }
+
+        *{ box-sizing:border-box; }
+
+        body{
+            margin:0;
+            font-family:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:linear-gradient(180deg, #f8fbff 0%, #f1f5f9 100%);
+            color:var(--text);
+        }
+
+        a{ text-decoration:none; }
+
+        .app-shell{
+            display:flex;
+            min-height:100vh;
+        }
+
+        .sidebar{
+            width:280px;
+            background:linear-gradient(180deg, #0f172a 0%, #111827 100%);
+            color:#fff;
+            padding:24px 18px;
+            position:sticky;
+            top:0;
+            height:100vh;
+            overflow-y:auto;
+            box-shadow:var(--shadow);
+        }
+
+        .brand-box{
+            display:flex;
+            align-items:center;
+            gap:14px;
+            padding:14px 14px 18px 14px;
+            border-bottom:1px solid rgba(255,255,255,0.08);
+            margin-bottom:18px;
+        }
+
+        .brand-icon{
+            width:52px;
+            height:52px;
+            border-radius:16px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:linear-gradient(135deg, #3b82f6, #1d4ed8);
+            box-shadow:0 10px 25px rgba(59,130,246,0.35);
+            font-size:22px;
+        }
+
+        .brand-title{
+            font-size:1.05rem;
+            font-weight:800;
+            margin:0;
+            line-height:1.3;
+        }
+
+        .brand-subtitle{
+            margin:2px 0 0 0;
+            font-size:0.82rem;
+            color:rgba(255,255,255,0.72);
+        }
+
+        .user-panel{
+            margin:14px 8px 20px;
+            padding:14px;
+            border-radius:14px;
+            background:rgba(255,255,255,0.08);
+            border:1px solid rgba(255,255,255,0.08);
+        }
+
+        .user-label{
+            font-size:0.76rem;
+            text-transform:uppercase;
+            color:rgba(255,255,255,0.55);
+            margin-bottom:4px;
+            font-weight:700;
+        }
+
+        .user-name{
+            font-size:0.95rem;
+            font-weight:700;
+            color:#fff;
+            margin-bottom:10px;
+        }
+
+        .logout-btn{
+            display:inline-flex;
+            align-items:center;
+            gap:8px;
+            color:#fff;
+            background:rgba(255,255,255,0.08);
+            padding:10px 12px;
+            border-radius:12px;
+            border:none;
+            font-weight:700;
+            width:100%;
+            justify-content:center;
+        }
+
+        .nav-section-title{
+            font-size:0.76rem;
+            font-weight:700;
+            letter-spacing:0.08em;
+            text-transform:uppercase;
+            color:rgba(255,255,255,0.45);
+            margin:18px 10px 10px;
+        }
+
+        .nav-links{
+            display:flex;
+            flex-direction:column;
+            gap:8px;
+        }
+
+        .nav-link-item{
+            display:flex;
+            align-items:center;
+            gap:12px;
+            color:rgba(255,255,255,0.88);
+            padding:12px 14px;
+            border-radius:14px;
+            transition:all 0.25s ease;
+            font-weight:600;
+        }
+
+        .nav-link-item i{
+            width:18px;
+            text-align:center;
+        }
+
+        .nav-link-item:hover{
+            background:rgba(255,255,255,0.08);
+            color:#fff;
+            transform:translateX(4px);
+        }
+
+        .main-area{
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            min-width:0;
+        }
+
+        .topbar{
+            background:rgba(255,255,255,0.85);
+            backdrop-filter:blur(10px);
+            border-bottom:1px solid var(--line);
+            padding:18px 28px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:16px;
+            position:sticky;
+            top:0;
+            z-index:20;
+        }
+
+        .topbar-title{
+            margin:0;
+            font-size:1.25rem;
+            font-weight:800;
+            color:var(--text);
+        }
+
+        .topbar-subtitle{
+            margin:2px 0 0 0;
+            font-size:0.9rem;
+            color:var(--muted);
+        }
+
+        .topbar-badge{
+            background:linear-gradient(135deg, #eff6ff, #dbeafe);
+            color:#1d4ed8;
+            border:1px solid #bfdbfe;
+            padding:10px 14px;
+            border-radius:999px;
+            font-size:0.85rem;
+            font-weight:700;
+            white-space:nowrap;
+        }
+
+        .content-area{ padding:28px; }
+
+        .page-title{
+            font-size:1.9rem;
+            font-weight:800;
+            color:var(--text);
+            margin-bottom:18px;
+        }
+
+        .section-card{
+            background:var(--panel);
+            border:1px solid var(--line);
+            border-radius:var(--radius);
+            box-shadow:var(--shadow);
+            padding:20px;
+        }
+
+        .toolbar{
+            display:flex;
+            flex-wrap:wrap;
+            gap:12px;
+            margin-bottom:18px;
+        }
+
+        .btn{
+            border-radius:14px !important;
+            font-weight:700 !important;
+            padding:10px 16px !important;
+            box-shadow:none !important;
+        }
+
+        .btn-primary{
+            background:linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+            border:none !important;
+        }
+
+        .btn-dark{
+            background:linear-gradient(135deg, #0f172a, #1e293b) !important;
+            border:none !important;
+        }
+
+        .btn-secondary{
+            background:linear-gradient(135deg, #64748b, #475569) !important;
+            border:none !important;
+        }
+
+        .btn-outline-secondary{
+            border:1px solid #cbd5e1 !important;
+            color:#334155 !important;
+            background:#fff !important;
+        }
+
+        .btn-outline-dark{
+            border:1px solid #1e293b !important;
+            color:#1e293b !important;
+            background:#fff !important;
+        }
+
+        .table-wrapper{
+            background:var(--panel);
+            border:1px solid var(--line);
+            border-radius:var(--radius);
+            box-shadow:var(--shadow);
+            padding:18px;
+        }
+
+        .table{ margin-bottom:0 !important; }
+
+        .table thead th{
+            background:#eff6ff;
+            color:#1e3a8a;
+            border-bottom:1px solid #bfdbfe !important;
+            font-size:0.92rem;
+            font-weight:800;
+            white-space:nowrap;
+        }
+
+        .table td, .table th{
+            vertical-align:middle;
+            padding:14px 12px !important;
+        }
+
+        .badge-soft{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:6px 12px;
+            border-radius:999px;
+            font-size:0.8rem;
+            font-weight:800;
+        }
+
+        .badge-high{ background:#fee2e2; color:#b91c1c; }
+        .badge-medium{ background:#fef3c7; color:#b45309; }
+        .badge-low{ background:#e2e8f0; color:#334155; }
+        .badge-open{ background:#dcfce7; color:#166534; }
+        .badge-resolved{ background:#dbeafe; color:#1d4ed8; }
+
+        .empty-state{
+            padding:40px 20px;
+            text-align:center;
+            color:var(--muted);
+            font-weight:600;
+            background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+            border:1px dashed #cbd5e1;
+            border-radius:16px;
+        }
+
+        .form-control,
+        .form-select{
+            border-radius:12px !important;
+            padding:11px 12px !important;
+            border:1px solid #cbd5e1 !important;
+            box-shadow:none !important;
+        }
+
+        .form-control:focus,
+        .form-select:focus{
+            border-color:#60a5fa !important;
+            box-shadow:0 0 0 0.18rem rgba(59,130,246,0.15) !important;
+        }
+
+        .form-label{
+            font-weight:700;
+            color:#334155;
+        }
+
+        .small-muted{
+            color:var(--muted);
+            font-size:0.92rem;
+        }
+
+        .message-stack{
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            margin-bottom:18px;
+        }
+
+        .custom-alert{
+            border-radius:14px;
+            border:none;
+            box-shadow:var(--shadow);
+            padding:14px 16px;
+            font-weight:600;
+        }
+
+        .footer-note{
+            margin-top:26px;
+            text-align:center;
+            color:var(--muted);
+            font-size:0.88rem;
+        }
+
+        @media (max-width: 992px){
+            .sidebar{
+                width:88px;
+                padding:18px 10px;
+            }
+
+            .brand-box{
+                justify-content:center;
+                padding-left:0;
+                padding-right:0;
+            }
+
+            .brand-text,
+            .nav-section-title,
+            .nav-link-item span,
+            .user-panel{
+                display:none;
+            }
+
+            .nav-link-item{
+                justify-content:center;
+                padding:12px;
+            }
+
+            .topbar{
+                padding:16px 18px;
+            }
+
+            .content-area{
+                padding:18px;
+            }
+
+            .page-title{
+                font-size:1.55rem;
+            }
+        }
+
+        @media (max-width: 768px){
+            .topbar{
+                flex-direction:column;
+                align-items:flex-start;
+            }
+
+            .toolbar{
+                flex-direction:column;
+                align-items:stretch;
+            }
+
+            .toolbar .btn{
+                width:100%;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand-box">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </div>
+                <div class="brand-text">
+                    <p class="brand-title">Rule-Based Timetable System</p>
+                    <p class="brand-subtitle"></p>
+                </div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+            <div class="user-panel">
+                <div class="user-label">Logged in as</div>
+                <div class="user-name">{{ request.user.username }}</div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        Logout
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+            <div class="nav-section-title">Overview</div>
+            <div class="nav-links">
+                <a href="{% url 'dashboard' %}" class="nav-link-item">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{% url 'timetable_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-table-list"></i>
+                    <span>Timetable Entries</span>
+                </a>
+                <a href="{% url 'conflict_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Conflict Report</span>
+                </a>
+                <a href="{% url 'generation_history' %}" class="nav-link-item">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Run History</span>
+                </a>
+                {% if request.user.is_staff %}
+                <a href="{% url 'user_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span>User Management</span>
+                </a>
+                <a href="{% url 'audit_log_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>Audit Log</span>
+                </a>
+                {% endif %}
+                <a href="/admin/" class="nav-link-item">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Admin</span>
+                </a>
+            </div>
+
+            <div class="nav-section-title">Data Setup</div>
+            <div class="nav-links">
+                <a href="{% url 'lecturer_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span>Lecturers</span>
+                </a>
+                <a href="{% url 'room_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-door-open"></i>
+                    <span>Rooms</span>
+                </a>
+                <a href="{% url 'group_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Student Groups</span>
+                </a>
+                <a href="{% url 'course_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Courses</span>
+                </a>
+                <a href="{% url 'timeslot_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-clock"></i>
+                    <span>Timeslots</span>
+                </a>
+                <a href="{% url 'availability_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span>Availability</span>
+                </a>
+                <a href="{% url 'rule_list' %}" class="nav-link-item">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <span>Rules</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <div class="topbar">
+                <div>
+                    <h2 class="topbar-title">{% block topbar_title %}Timetable Management Workspace{% endblock %}</h2>
+                    <p class="topbar-subtitle">{% block topbar_subtitle %}Design, generate, inspect, export, and evaluate timetable outcomes from one interface.{% endblock %}</p>
+                </div>
+                <div class="topbar-badge">
+                    <i class="fa-solid fa-lock"></i> Secure Scheduling Workspace
+                </div>
+            </div>
+
+            <div class="content-area">
+                {% if messages %}
+                <div class="message-stack">
+                    {% for message in messages %}
+                        <div class="alert custom-alert alert-{{ message.tags|default:'info' }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+
+                <div class="footer-note">
+                    Rule-Based Timetable Generation and Conflict Detection Tool for Educational Institutions
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

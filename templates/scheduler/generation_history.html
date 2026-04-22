@@ -1,0 +1,94 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Generation History{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Generation History</h1>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Run Validation Logic</h5>
+    <p class="small-muted" style="margin-bottom:0;">
+        Automatically generated runs are first saved as candidate timetables, then validated against hard constraints.
+        Only runs with <strong>Valid</strong> status can be activated as the published timetable. Runs marked
+        <strong>Blocked/Invalid</strong> remain available for review, but cannot become active.
+    </p>
+</div>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Run Management</h5>
+    <p class="small-muted" style="margin-bottom:0;">
+        Non-active runs can be deleted from history when they are no longer needed. The currently active run is protected
+        from deletion so that the published timetable always remains available in the system.
+    </p>
+</div>
+
+<div class="table-wrapper">
+    {% if runs %}
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Run Name</th>
+                <th>Date Created</th>
+                <th>Status</th>
+                <th>Total Entries</th>
+                <th>Total Conflicts</th>
+                <th>Unscheduled Sessions</th>
+                <th>Active</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for run in runs %}
+            <tr>
+                <td>
+                    <div style="font-weight:700;">{{ run.run_name }}</div>
+                    {% if run.notes %}
+                        <div class="small-muted">{{ run.notes|truncatechars:120 }}</div>
+                    {% endif %}
+                </td>
+                <td>{{ run.created_at }}</td>
+                <td>
+                    {% if run.run_status == 'Valid' %}
+                        <span class="badge-soft badge-resolved">Valid</span>
+                    {% elif run.run_status == 'Blocked' %}
+                        <span class="badge-soft badge-high">Blocked</span>
+                    {% else %}
+                        <span class="badge-soft badge-medium">Draft</span>
+                    {% endif %}
+                </td>
+                <td>{{ run.total_entries }}</td>
+                <td>{{ run.total_conflicts }}</td>
+                <td>{{ run.unscheduled_sessions }}</td>
+                <td>
+                    {% if run.is_active %}
+                        <span class="badge-soft badge-resolved">Yes</span>
+                    {% else %}
+                        <span class="badge-soft badge-low">No</span>
+                    {% endif %}
+                </td>
+                <td style="white-space:nowrap;">
+                    <a href="{% url 'timetable_list' %}?run={{ run.id }}" class="btn btn-sm btn-outline-secondary">View Entries</a>
+                    <a href="{% url 'conflict_list' %}?run={{ run.id }}" class="btn btn-sm btn-outline-dark">View Conflicts</a>
+
+                    {% if run.run_status == 'Valid' and not run.is_active %}
+                        <a href="{% url 'set_active_run' run.id %}" class="btn btn-sm btn-primary">Activate</a>
+                    {% elif run.is_active %}
+                        <span class="btn btn-sm btn-success disabled">Active</span>
+                    {% else %}
+                        <span class="btn btn-sm btn-secondary disabled">Not Activatable</span>
+                    {% endif %}
+
+                    {% if not run.is_active %}
+                        <a href="{% url 'generation_run_delete' run.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                    {% else %}
+                        <span class="btn btn-sm btn-light disabled">Protected</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">No generation history available.</div>
+    {% endif %}
+</div>
+{% endblock %}

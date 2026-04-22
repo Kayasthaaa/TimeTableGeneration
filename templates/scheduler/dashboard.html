@@ -1,0 +1,170 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Rule-Based Timetable Dashboard</h1>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Active Generation Overview</h5>
+    {% if active_run %}
+        <p class="small-muted" style="margin-bottom:0;">
+            <strong>{{ active_run.run_name }}</strong> |
+            Generated on {{ active_run.created_at }} |
+            Total Entries: {{ active_run.total_entries }} |
+            Total Conflicts: {{ active_run.total_conflicts }} |
+            Unscheduled Sessions: {{ active_run.unscheduled_sessions }}
+        </p>
+    {% else %}
+        <p class="small-muted" style="margin-bottom:0;">No timetable run has been generated yet.</p>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="section-card"><h6>Total Lecturers</h6><h3>{{ lecturer_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Total Rooms</h6><h3>{{ room_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Total Groups</h6><h3>{{ group_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Total Courses</h6><h3>{{ course_count }}</h3></div></div>
+
+    <div class="col-md-3"><div class="section-card"><h6>Active Run Entries</h6><h3>{{ entry_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Active Run Conflicts</h6><h3>{{ conflict_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Scheduled</h6><h3>{{ scheduled_count }}</h3></div></div>
+    <div class="col-md-3"><div class="section-card"><h6>Users</h6><h3>{{ user_count }}</h3></div></div>
+</div>
+
+<div class="toolbar">
+    <a href="{% url 'generate_timetable' %}" class="btn btn-primary">Generate Timetable Automatically</a>
+    <a href="{% url 'timetable_entry_create' %}" class="btn btn-dark">Create Manual Timetable Entry</a>
+    <a href="{% url 'conflict_list' %}" class="btn btn-secondary">View Conflicts</a>
+    {% if request.user.is_staff %}
+        <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">Manage Users</a>
+        <a href="{% url 'audit_log_list' %}" class="btn btn-outline-dark">Audit Log</a>
+    {% endif %}
+</div>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Supervisor Demonstration Support</h5>
+    <p class="small-muted" style="margin-bottom:0;">
+        This interface now supports both <strong>automatic timetable generation</strong> and <strong>manual timetable entry</strong>.
+        Manual entry allows the user to choose the exact room and timeslot, while the testing override can be used to intentionally create a conflict for demonstration.
+    </p>
+</div>
+
+<div class="row g-4 mt-1 dashboard-chart-row">
+    <div class="col-lg-6">
+        <div class="section-card chart-card-fixed">
+            <h5 class="chart-title">Timetable Distribution by Day</h5>
+            <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                <canvas id="dayChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="section-card chart-card-fixed">
+            <h5 class="chart-title">Room Allocation Overview</h5>
+            <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                <canvas id="roomChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-12">
+        <div class="section-card chart-card-fixed">
+            <h5 class="chart-title">Lecturer Allocation Overview</h5>
+            <div class="dashboard-chart-wrap dashboard-chart-wrap-lg">
+                <canvas id="lecturerChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const dayCtx = document.getElementById('dayChart');
+    const roomCtx = document.getElementById('roomChart');
+    const lecturerCtx = document.getElementById('lecturerChart');
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                labels: {
+                    boxWidth: 14,
+                    padding: 14
+                }
+            }
+        }
+    };
+
+    if (dayCtx) {
+        new Chart(dayCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ day_labels|safe }},
+                datasets: [{
+                    label: 'Entries by day',
+                    data: {{ day_values|safe }},
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    if (roomCtx) {
+        new Chart(roomCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ room_labels|safe }},
+                datasets: [{
+                    label: 'Entries by room',
+                    data: {{ room_values|safe }},
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                ...commonOptions,
+                cutout: '58%'
+            }
+        });
+    }
+
+    if (lecturerCtx) {
+        new Chart(lecturerCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ lecturer_labels|safe }},
+                datasets: [{
+                    label: 'Entries by lecturer',
+                    data: {{ lecturer_values|safe }},
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

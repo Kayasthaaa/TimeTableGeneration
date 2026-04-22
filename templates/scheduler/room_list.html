@@ -1,0 +1,46 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Rooms{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Rooms</h1>
+
+<div class="toolbar">
+    <a href="{% url 'room_create' %}" class="btn btn-primary">Add Room</a>
+</div>
+
+<div class="table-wrapper">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Room Name</th>
+                <th>Code</th>
+                <th>Capacity</th>
+                <th>Type</th>
+                <th>Building</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room in rooms %}
+            <tr>
+                <td>{{ room.room_name }}</td>
+                <td>{{ room.room_code }}</td>
+                <td>{{ room.capacity }}</td>
+                <td>{{ room.room_type }}</td>
+                <td>{{ room.building|default:"-" }}</td>
+                <td><span class="badge-soft badge-active">{{ room.status }}</span></td>
+                <td>
+                    <div class="action-btns">
+                        <a href="{% url 'room_update' room.pk %}" class="btn btn-sm btn-soft-primary">Edit</a>
+                        <a href="{% url 'room_delete' room.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="empty-state">No rooms found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

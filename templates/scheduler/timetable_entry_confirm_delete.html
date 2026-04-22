@@ -1,0 +1,30 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Delete Timetable Entry{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Delete Timetable Entry</h1>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Confirmation Required</h5>
+    <p class="small-muted" style="margin-bottom:0;">
+        You are about to remove a timetable entry from <strong>{{ selected_run.run_name }}</strong>.
+        Once deleted, the run will be marked as <strong>Draft</strong> because a manual edit means the previous
+        validation result is no longer trusted.
+    </p>
+</div>
+
+<div class="form-card">
+    <p><strong>Course:</strong> {{ entry.course }}</p>
+    <p><strong>Lecturer:</strong> {{ entry.lecturer }}</p>
+    <p><strong>Room:</strong> {{ entry.room }}</p>
+    <p><strong>Timeslot:</strong> {{ entry.timeslot }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="action-btns mt-3">
+            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+            <a href="{% url 'timetable_list' %}?run={{ selected_run.id }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

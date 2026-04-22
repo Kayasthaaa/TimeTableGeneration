@@ -1,0 +1,48 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Rules{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Rules</h1>
+
+<div class="toolbar">
+    <a href="{% url 'rule_create' %}" class="btn btn-primary">Add Rule</a>
+</div>
+
+<div class="table-wrapper">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Rule Name</th>
+                <th>Type</th>
+                <th>Weight</th>
+                <th>Active</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rule in rules %}
+            <tr>
+                <td>{{ rule.rule_name }}</td>
+                <td>
+                    {% if rule.rule_type == "Hard" %}
+                        <span class="badge-soft badge-hard">Hard</span>
+                    {% else %}
+                        <span class="badge-soft badge-soft-rule">Soft</span>
+                    {% endif %}
+                </td>
+                <td>{{ rule.weight }}</td>
+                <td>{{ rule.active_status }}</td>
+                <td>
+                    <div class="action-btns">
+                        <a href="{% url 'rule_update' rule.pk %}" class="btn btn-sm btn-soft-primary">Edit</a>
+                        <a href="{% url 'rule_delete' rule.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="empty-state">No rules found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

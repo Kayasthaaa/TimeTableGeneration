@@ -1,0 +1,166 @@
+{% extends 'scheduler/base.html' %}
+{% block title %}Generated Timetable{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Timetable Entries</h1>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Selected Run</h5>
+    {% if active_run %}
+        <p class="small-muted" style="margin-bottom:0;">
+            <strong>{{ active_run.run_name }}</strong> |
+            Created on {{ active_run.created_at }} |
+            Status:
+            {% if active_run.run_status == 'Valid' %}
+                <strong>Valid</strong>
+            {% elif active_run.run_status == 'Blocked' %}
+                <strong>Blocked/Invalid</strong>
+            {% else %}
+                <strong>Draft</strong>
+            {% endif %}
+            | Total Entries: {{ active_run.total_entries }} |
+            Total Conflicts: {{ active_run.total_conflicts }}
+            {% if not active_run.is_active %}| This run is being reviewed and is not the active published timetable.{% endif %}
+        </p>
+    {% else %}
+        <p class="small-muted" style="margin-bottom:0;">No timetable run found.</p>
+    {% endif %}
+</div>
+
+{% if active_run %}
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Run Edit Controls</h5>
+    <p class="small-muted" style="margin-bottom:0;">
+        <strong>{{ active_run.run_name }}</strong> | Active: {% if active_run.is_active %}Yes{% else %}No{% endif %}
+        {% if allow_entry_delete %}
+            | Entry deletion is enabled for this non-active run. If you delete an entry, the run will be marked as Draft and must be reviewed again.
+        {% else %}
+            | Entry deletion is disabled because this is the currently active published timetable.
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+
+<div class="toolbar">
+    <a href="{% url 'generate_timetable' %}" class="btn btn-primary">Generate Automatically</a>
+    <a href="{% url 'timetable_entry_create' %}" class="btn btn-dark">Create Manual Entry</a>
+    {% if active_run %}
+        <a href="{% url 'detect_conflicts' %}?run={{ active_run.id }}" class="btn btn-secondary">Refresh Conflict Report</a>
+        <a href="{% url 'export_timetable_csv' %}?run={{ active_run.id }}" class="btn btn-outline-secondary">Export Timetable CSV</a>
+    {% else %}
+        <a href="{% url 'detect_conflicts' %}" class="btn btn-secondary">Refresh Conflict Report</a>
+    {% endif %}
+</div>
+
+<div class="section-card mb-4">
+    <h5 style="font-weight:800; color:#0f172a; margin-bottom:10px;">Filtering</h5>
+    <form method="get" class="row g-3 align-items-end">
+        {% if active_run %}
+            <input type="hidden" name="run" value="{{ active_run.id }}">
+        {% endif %}
+        <div class="col-md-3">
+            <label class="form-label">Day</label>
+            <select name="day" class="form-select">
+                <option value="">All Days</option>
+                {% for day in days %}
+                    <option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Lecturer</label>
+            <select name="lecturer" class="form-select">
+                <option value="">All Lecturers</option>
+                {% for lecturer in lecturers %}
+                    <option value="{{ lecturer.id }}" {% if selected_lecturer == lecturer.id|stringformat:"s" %}selected{% endif %}>{{ lecturer.lecturer_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Source</label>
+            <select name="source" class="form-select">
+                <option value="">All Sources</option>
+                <option value="Automatic" {% if selected_source == 'Automatic' %}selected{% endif %}>Automatic</option>
+                <option value="Manual" {% if selected_source == 'Manual' %}selected{% endif %}>Manual</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary">Apply Filter</button>
+            {% if active_run %}
+                <a href="{% url 'timetable_list' %}?run={{ active_run.id }}" class="btn btn-outline-secondary">Reset</a>
+            {% else %}
+                <a href="{% url 'timetable_list' %}" class="btn btn-outline-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="table-wrapper">
+    {% if entries %}
+    <div style="overflow-x:auto;">
+        <table class="table table-striped table-hover align-middle" style="min-width:1500px;">
+            <thead>
+                <tr>
+                    <th>Course Code</th>
+                    <th>Course Title</th>
+                    <th>Lecturer</th>
+                    <th>Student Group</th>
+                    <th>Room</th>
+                    <th>Day</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Status</th>
+                    <th>Source</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td style="font-weight:700;">{{ entry.course.course_code }}</td>
+                    <td>{{ entry.course.course_title }}</td>
+                    <td>{{ entry.lecturer.lecturer_name }}</td>
+                    <td>{{ entry.student_group.group_name }}</td>
+                    <td>{{ entry.room.room_name }}</td>
+                    <td>{{ entry.timeslot.day }}</td>
+                    <td>{{ entry.timeslot.start_time }}</td>
+                    <td>{{ entry.timeslot.end_time }}</td>
+                    <td>
+                        {% if entry.generation_status == 'Scheduled' %}
+                            <span class="badge-soft badge-open">Scheduled</span>
+                        {% elif entry.generation_status == 'Edited' %}
+                            <span class="badge-soft badge-medium">Edited</span>
+                        {% else %}
+                            <span class="badge-soft badge-low">Unscheduled</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if entry.entry_source == 'Manual' %}
+                            <span class="badge-soft badge-medium">Manual</span>
+                        {% else %}
+                            <span class="badge-soft badge-resolved">Automatic</span>
+                        {% endif %}
+                    </td>
+                    <td style="min-width:220px;">{{ entry.notes|default:'-' }}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="{% url 'timetable_entry_update' entry.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        {% if allow_entry_delete %}
+                            <a href="{% url 'timetable_entry_delete' entry.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                        {% else %}
+                            <span class="btn btn-sm btn-light disabled">Protected</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No timetable entries found for the selected run.</div>
+    {% endif %}
+</div>
+{% endblock %}
